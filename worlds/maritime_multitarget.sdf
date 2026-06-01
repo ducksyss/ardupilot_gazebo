@@ -1,0 +1,137 @@
+<?xml version="1.0" ?>
+<!--
+  maritime_multitarget.sdf — TARS multi-target off-path SAR sweep world (sim-only).
+  Derived from maritime_i2_realistic.sdf (ogre2 sensor camera, HFoV~0.70rad/40deg).
+  World name "maritime" + drone model "iris_with_gimbal_i2_realistic" kept so the
+  camera topic and ArduPilotPlugin (-I2) match the existing launcher/runner.
+
+  TWO survivor targets, both off the flight path (real SAR case), both adam-type
+  (detector sea_mamba_adam_ft_split is trained on adam-on-sea-background; the crude
+  billboard figure is unreliable for this model — see detection-domain-validation log).
+  SDF pose is "x y z" = East North Up. Drone home = world origin (0,0).
+
+  Target A (adam_lying, SOUTH-WEST): pose East -50, North -80  => drone NED (N-80,E-50)
+  Target B (adam_lying, SOUTH-EAST): pose East +55, North -95  => drone NED (N-95,E+55)
+  Both rotated/lying; scale 1.3 (130%) for clearer bbox at 10m alt.
+-->
+<sdf version="1.9">
+  <world name="maritime">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-imu-system" name="gz::sim::systems::Imu"/>
+    <plugin filename="gz-sim-navsat-system" name="gz::sim::systems::NavSat"/>
+
+    <!-- 태양광 -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 500 0.1 0.1 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.5 0.3 -0.8</direction>
+    </light>
+
+    <!-- 하늘 -->
+    <scene>
+      <sky>
+        <clouds>
+          <speed>5</speed>
+        </clouds>
+      </sky>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.3 0.5 0.8 1</background>
+    </scene>
+
+    <!-- 바다 평면 -->
+    <model name="ocean_surface">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.0 0.3 0.6 0.9</ambient>
+            <diffuse>0.0 0.4 0.8 0.9</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- 표적 A — 남서 (drone NED N-80, E-50) = SDF pose East -50, North -80 -->
+    <include>
+      <uri>model://survivor_adam_lying</uri>
+      <name>target_A_sw</name>
+      <pose>-50 -80 0.39 1.5708 0 0</pose>
+      <scale>1.3 1.3 1.3</scale>
+    </include>
+
+    <!-- 표적 B — 남동 (drone NED N-95, E+55) = SDF pose East +55, North -95 -->
+    <include>
+      <uri>model://survivor_adam_lying</uri>
+      <name>target_B_se</name>
+      <pose>55 -95 0.39 1.5708 0 0.9</pose>
+      <scale>1.3 1.3 1.3</scale>
+    </include>
+
+    <!-- 드론 이륙 플랫폼 (작은 배 위) -->
+    <model name="landing_platform">
+      <static>true</static>
+      <pose>0 0 1.0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <box><size>3 3 0.1</size></box>
+          </geometry>
+          <material>
+            <ambient>0.2 0.2 0.2 1</ambient>
+            <diffuse>0.1 0.1 0.1 1</diffuse>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <box><size>3 3 0.1</size></box>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- GPS 원점 설정 (한국 서해) -->
+    <spherical_coordinates>
+      <surface_model>EARTH_WGS84</surface_model>
+      <latitude_deg>36.0</latitude_deg>
+      <longitude_deg>126.0</longitude_deg>
+      <elevation>0</elevation>
+      <heading_deg>0</heading_deg>
+    </spherical_coordinates>
+
+    <!-- 드론 모델 — iris_with_gimbal_i2_realistic (HFoV ≈ 0.70 rad / 40°, 실기 8mm 등가) -->
+    <include>
+      <uri>model://iris_with_gimbal_i2_realistic</uri>
+      <pose degrees="true">0 0 1.195 0 0 90</pose>
+    </include>
+
+  </world>
+</sdf>

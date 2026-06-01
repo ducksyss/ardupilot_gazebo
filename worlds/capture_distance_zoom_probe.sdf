@@ -1,0 +1,121 @@
+<?xml version="1.0" ?>
+<!--
+  capture_distance_zoom_probe.sdf
+  =========================================================
+  STANDALONE minimal capture world for distance x zoom visibility probe.
+  Sim-analysis ONLY (TARS 2026-06-01). Not for flight/SITL.
+
+  Why standalone (not maritime_capture_v2_fov40):
+    On the post-2026-05-30 rebuild, the iris+gimbal_small_3d_realistic
+    revolute-joint dynamics diverge ("invalid poses") and ODE/bullet
+    collision aborts (aabbBound overflow). This world removes ALL of that:
+    no iris, no lift-drag, no revolute gimbal joints. A single STATIC camera
+    model carries the realistic camera sensor (HFoV 0.70 rad, 640x480) plus
+    CameraZoomPlugin. The wrapper teleports the camera model to a nadir pose
+    at altitude == capture distance, looking straight down at the lying
+    survivor target.
+
+  Camera model is named "gimbal" so CameraZoomPlugin's zoom command topic
+  stays /model/gimbal/sensor/camera/zoom/cmd_zoom (identical to realistic
+  rig), and the image topic is
+    /world/capture_distance_zoom_probe/model/gimbal/link/cam_link/sensor/camera/image
+
+  Convention: ENU. X=East, Y=North, Z=Up.
+-->
+<sdf version="1.9">
+  <world name="capture_distance_zoom_probe">
+
+    <gravity>0 0 0</gravity>
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.004</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system"
+            name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system"
+            name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system"
+            name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system"
+            name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 500 0.1 0.1 0</pose>
+      <diffuse>1 1 1 1</diffuse>
+      <specular>0.5 0.5 0.5 1</specular>
+      <attenuation>
+        <range>1000</range>
+        <constant>0.9</constant>
+        <linear>0.01</linear>
+        <quadratic>0.001</quadratic>
+      </attenuation>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- Sea surface plane (visual only, static). -->
+    <model name="ocean_surface">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane>
+              <normal>0 0 1</normal>
+              <size>1000 1000</size>
+            </plane>
+          </geometry>
+          <material>
+            <ambient>0.0 0.2 0.4 1</ambient>
+            <diffuse>0.0 0.3 0.5 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Lying survivor target at origin (same model as fov40 world). -->
+    <include>
+      <uri>model://survivor_adam_lying</uri>
+      <name>capture_adam_lying</name>
+      <pose>0 0 0.39 1.5708 0 0</pose>
+    </include>
+
+    <!-- STATIC camera model named "gimbal". Teleported by wrapper.
+         cam_link sensor pose rotates optical axis (default +X) to point
+         straight DOWN (-Z): RPY = (0, +1.5708, 0) about the link. -->
+    <model name="gimbal">
+      <static>true</static>
+      <pose degrees="false">0 0 10 0 0 0</pose>
+      <link name="cam_link">
+        <sensor name="camera" type="camera">
+          <pose>0 0 0 0 1.5708 0</pose>
+          <camera>
+            <horizontal_fov>0.70</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+            </image>
+            <clip>
+              <near>0.05</near>
+              <far>2000</far>
+            </clip>
+          </camera>
+          <always_on>1</always_on>
+          <update_rate>10</update_rate>
+          <visualize>0</visualize>
+          <plugin filename="CameraZoomPlugin" name="CameraZoomPlugin">
+            <max_zoom>125.0</max_zoom>
+            <!-- High slew_rate so zoom reaches goal near-instantly (probe only;
+                 the realistic rig keeps its slow 0.425 m/s for fidelity). -->
+            <slew_rate>1000.0</slew_rate>
+          </plugin>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>
