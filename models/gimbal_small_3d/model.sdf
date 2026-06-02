@@ -190,7 +190,12 @@
       </collision>
       <sensor name="camera" type="camera">
         <gz_frame_id>pitch_link</gz_frame_id>
-        <pose>0 0 0 -1.57 -1.57 0</pose>
+        <!-- TARS 2026-06-02 camfix: sensor rpy realigned so pitch_joint rotation
+             maps to camera TILT (down-pitch), not roll. Old (-1.57 -1.57 0) made
+             cmd=0->nadir, cmd=-90->horizon (inverted/folded). New (-3.14159 0 -1.5708)
+             gives cmd=0->horizon, cmd=-90->nadir, 1:1 linear, zero roll. Verified by
+             render sweep. Backup: model.sdf.bak_2026-06-02_pre_camfix. -->
+        <pose>0 0 0 -3.14159 0 -1.5708</pose>
         <camera>
           <horizontal_fov>2.0</horizontal_fov>
           <image>
