@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<!-- GREEN survivor variant. Mesh reused from survivor_adam (original untouched);
+     only the material color differs. sim-only. -->
+<sdf version="1.6">
+  <model name="survivor_adam_lying_green">
+    <static>true</static>
+    <link name="body_green">
+      <visual name="visual_green">
+        <geometry>
+          <mesh>
+            <uri>model://survivor_adam_lying_green/meshes/adam_lying_green.dae</uri>
+            <scale>0.4 0.4 0.4</scale>
+          </mesh>
+        </geometry>
+        <material>
+            <ambient>0.0 0.8 0.1 1</ambient>
+            <diffuse>0.0 0.8 0.1 1</diffuse>
+            <specular>0.1 0.1 0.1 1</specular>
+          </material>
+        </visual>
+      <collision name="collision">
+        <geometry>
+          <box>
+            <size>0.5 0.5 1.8</size>
+          </box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>
