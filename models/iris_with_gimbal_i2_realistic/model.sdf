@@ -5,8 +5,11 @@
       <uri>model://iris_with_standoffs</uri>
     </include>
 
+    <!-- TARS 2026-06-02 Afix: use i2-PRIVATE gimbal copy so the shared
+         gimbal_small_3d_realistic (also included by iris_with_gimbal_i3_baseline)
+         is NOT modified by the i2 stabilization fix. Was: gimbal_small_3d_realistic. -->
     <include>
-      <uri>model://gimbal_small_3d_realistic</uri>
+      <uri>model://gimbal_small_3d_i2realistic</uri>
       <name>gimbal</name>
       <pose degrees="true">0 -0.01 -0.124923 90 0 90</pose>
     </include>
@@ -293,15 +296,21 @@
         <p_gain>2</p_gain>
       </control>
 
-      <!-- TARS 2026-06-02 Solution A (cmd<->camera 1:1 calibration):
-           cmd (deg, down=neg) maps 1:1 to camera downtilt below horizon.
-           joint_rad = (pi/2)*raw, raw=(cmd+90)/90. See iris_with_gimbal_i2 SDF
-           comment + _tars_gimbal_calib_sweep.sh for derivation.
-           Was: multiplier=-3.14159265 offset=-0.75.
-           Original in model.sdf.bak_2026-06-02_pre_mapcal. -->
+      <!-- TARS 2026-06-02 Afix (dynamic earth-frame stabilization + static 1:1).
+           Measured root cause: AP drives SERVO10 PWM correctly to compensate body
+           pitch (-8.9 PWM/deg), and pitch_joint tracks the published target, BUT the
+           joint rotation SIGN made the camera world downtilt run with body pitch
+           (joint = 45 + pitch) instead of against it -> world slope +1.74 (anti-stab).
+           Offline solver (_tars_solve_both.py) over captured chains: negating the
+           joint rotation (k=-1, i.e. multiplier sign flip, offset 0) flattens the
+           dynamic slope to ~0 (cmd held earth-frame), and pairing it with the camera
+           sensor roll -pi -> -pi/2 (see gimbal_small_3d_realistic SDF) RESTORES the
+           static cmd->downtilt 1:1 (cmd0->0, -45->45, -90->90, maxerr 0.07).
+           Was: multiplier=1.5707963 offset=0 (static-only calib, no stabilization).
+           Original in model.sdf.bak_2026-06-02_pre_Afix. -->
       <control channel="9">
         <jointName>gimbal::pitch_joint</jointName>
-        <multiplier>1.5707963</multiplier>
+        <multiplier>-1.5707963</multiplier>
         <offset>0</offset>
         <servo_min>1100</servo_min>
         <servo_max>1900</servo_max>
