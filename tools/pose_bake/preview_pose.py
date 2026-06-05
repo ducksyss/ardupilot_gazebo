@@ -1,0 +1,49 @@
+# preview_pose.py — 구운 .dae 를 import 해서 PNG 한 장 렌더(육안 포즈 확인용).
+# blender --background --python preview_pose.py -- --input <dae> --output <png>
+import bpy, sys, math, os
+
+argv = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+args={"input":None,"output":None}
+i=0
+while i < len(argv):
+    if argv[i] in ("--input","--output"):
+        args[argv[i][2:]]=argv[i+1]; i+=2
+    else: i+=1
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.collada_import(filepath=args["input"])
+
+# bounding box over all mesh verts (world space)
+import mathutils
+mn=mathutils.Vector((1e9,1e9,1e9)); mx=mathutils.Vector((-1e9,-1e9,-1e9))
+for o in bpy.data.objects:
+    if o.type=="MESH":
+        for v in o.data.vertices:
+            w=o.matrix_world @ v.co
+            for k in range(3):
+                mn[k]=min(mn[k],w[k]); mx[k]=max(mx[k],w[k])
+center=(mn+mx)/2
+size=mx-mn
+print("BBOX min=%s max=%s size=%s"%(tuple(round(x,3) for x in mn),
+      tuple(round(x,3) for x in mx), tuple(round(x,3) for x in size)))
+
+# camera + light, side view
+cam_data=bpy.data.cameras.new("cam"); cam=bpy.data.objects.new("cam",cam_data)
+bpy.context.scene.collection.objects.link(cam)
+dist=max(size)*2.2+1
+cam.location=(center.x, center.y-dist, center.z+size.z*0.1)
+# point at center
+dir=center-mathutils.Vector(cam.location)
+cam.rotation_euler=dir.to_track_quat('-Z','Y').to_euler()
+bpy.context.scene.camera=cam
+
+light_data=bpy.data.lights.new("sun","SUN"); light=bpy.data.objects.new("sun",light_data)
+bpy.context.scene.collection.objects.link(light)
+light.rotation_euler=(math.radians(45),0,math.radians(30)); light_data.energy=4
+
+sc=bpy.context.scene
+sc.render.engine='BLENDER_WORKBENCH'
+sc.render.resolution_x=480; sc.render.resolution_y=640
+sc.render.filepath=args["output"]
+bpy.ops.render.render(write_still=True)
+print("PREVIEW_DONE -> %s"%args["output"])

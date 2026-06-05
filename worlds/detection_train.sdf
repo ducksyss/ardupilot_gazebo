@@ -1,0 +1,153 @@
+<?xml version="1.0" ?>
+<!-- detection_train.sdf — YOLO 검출학습용 넓은 해상 월드.
+     사람 표적 4종(자세 구분) + 비사람 distractor(부표/보트/구조물).
+     maritime.sdf 무수정 — 별도 신규 파일. 바다 320x320m, 표적 충분히 이격.
+     비사람 요소는 fuel 의존 없이 자작 primitive(원기둥/박스)로 구성. -->
+<sdf version="1.9">
+  <world name="detection_train">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 500 0.1 0.1 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.1 0.1 0.1 1</specular>
+      <direction>-0.5 0.3 -0.8</direction>
+    </light>
+
+    <scene>
+      <ambient>0.6 0.6 0.6 1</ambient>
+      <background>0.3 0.5 0.8 1</background>
+    </scene>
+
+    <!-- 바다 평면 320x320m -->
+    <model name="ocean_surface">
+      <static>true</static>
+      <pose>0 0 0 0 0 0</pose>
+      <link name="link">
+        <visual name="visual">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>320 320</size></plane>
+          </geometry>
+          <material>
+            <ambient>0.0 0.3 0.6 0.9</ambient>
+            <diffuse>0.0 0.4 0.8 0.9</diffuse>
+            <specular>0.8 0.8 0.8 1</specular>
+          </material>
+        </visual>
+        <collision name="collision">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>320 320</size></plane>
+          </geometry>
+        </collision>
+      </link>
+    </model>
+
+    <!-- ===== 사람 표적 4종 (자세별 위치/yaw/z 보정) ===== -->
+
+    <!-- 1) 헤엄(treading water): rx=0, 상체 수면 위 z=0.4 -->
+    <include>
+      <uri>model://survivor_adam_swimming</uri>
+      <name>target_swimming</name>
+      <pose>-80 -60 0.4 0 0 0.6</pose>
+    </include>
+
+    <!-- 2) 누워-떠있기(back-float, 다리 V): rx=0, 몸 수면 z=0.2 -->
+    <include>
+      <uri>model://survivor_adam_floating</uri>
+      <name>target_floating</name>
+      <pose>70 -90 0.2 0 0 -1.2</pose>
+    </include>
+
+    <!-- 3) 손흔듦(arms up): 세움 메쉬 → roll 90deg 로 수면에 눕힘, z=0.25 -->
+    <include>
+      <uri>model://survivor_adam_waving</uri>
+      <name>target_waving</name>
+      <pose>-50 80 0.25 1.5708 0 2.0</pose>
+    </include>
+
+    <!-- 4) 대(大)자(spread-eagle/T): 평면 별 실루엣, z=0.15 -->
+    <include>
+      <uri>model://survivor_adam_standing</uri>
+      <name>target_standing</name>
+      <pose>90 70 0.15 0 0 0.9</pose>
+    </include>
+
+    <!-- ===== 비사람 distractor (검출 negative) — 자작 primitive ===== -->
+
+    <!-- 부표(buoy): 빨강 원기둥 + 상단 구 -->
+    <model name="buoy_1">
+      <static>true</static>
+      <pose>0 0 0.3 0 0 0</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><cylinder><radius>0.4</radius><length>1.0</length></cylinder></geometry>
+          <material><ambient>0.9 0.1 0.1 1</ambient><diffuse>0.9 0.1 0.1 1</diffuse></material>
+        </visual>
+        <visual name="top">
+          <pose>0 0 0.6 0 0 0</pose>
+          <geometry><sphere><radius>0.25</radius></sphere></geometry>
+          <material><ambient>0.95 0.9 0.1 1</ambient><diffuse>0.95 0.9 0.1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 보트(boat): 흰 선체 박스 + 캐빈 -->
+    <model name="boat_1">
+      <static>true</static>
+      <pose>-110 10 0.5 0 0 0.4</pose>
+      <link name="link">
+        <visual name="hull">
+          <geometry><box><size>6.0 2.2 1.0</size></box></geometry>
+          <material><ambient>0.85 0.85 0.88 1</ambient><diffuse>0.85 0.85 0.88 1</diffuse></material>
+        </visual>
+        <visual name="cabin">
+          <pose>-0.8 0 0.9 0 0 0</pose>
+          <geometry><box><size>2.0 1.6 0.9</size></box></geometry>
+          <material><ambient>0.2 0.3 0.5 1</ambient><diffuse>0.2 0.3 0.5 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 구조물(platform): 회색 박스 플랫폼 + 4 기둥 -->
+    <model name="platform_1">
+      <static>true</static>
+      <pose>40 -20 0 0 0 0</pose>
+      <link name="link">
+        <visual name="deck">
+          <pose>0 0 3.0 0 0 0</pose>
+          <geometry><box><size>8.0 8.0 0.6</size></box></geometry>
+          <material><ambient>0.5 0.5 0.55 1</ambient><diffuse>0.5 0.5 0.55 1</diffuse></material>
+        </visual>
+        <visual name="leg1"><pose> 3.2  3.2 1.5 0 0 0</pose><geometry><cylinder><radius>0.3</radius><length>3.0</length></cylinder></geometry><material><ambient>0.4 0.4 0.42 1</ambient><diffuse>0.4 0.4 0.42 1</diffuse></material></visual>
+        <visual name="leg2"><pose> 3.2 -3.2 1.5 0 0 0</pose><geometry><cylinder><radius>0.3</radius><length>3.0</length></cylinder></geometry><material><ambient>0.4 0.4 0.42 1</ambient><diffuse>0.4 0.4 0.42 1</diffuse></material></visual>
+        <visual name="leg3"><pose>-3.2  3.2 1.5 0 0 0</pose><geometry><cylinder><radius>0.3</radius><length>3.0</length></cylinder></geometry><material><ambient>0.4 0.4 0.42 1</ambient><diffuse>0.4 0.4 0.42 1</diffuse></material></visual>
+        <visual name="leg4"><pose>-3.2 -3.2 1.5 0 0 0</pose><geometry><cylinder><radius>0.3</radius><length>3.0</length></cylinder></geometry><material><ambient>0.4 0.4 0.42 1</ambient><diffuse>0.4 0.4 0.42 1</diffuse></material></visual>
+      </link>
+    </model>
+
+    <!-- 두번째 부표(distractor 다양성) -->
+    <model name="buoy_2">
+      <static>true</static>
+      <pose>120 -10 0.3 0 0 0</pose>
+      <link name="link">
+        <visual name="body">
+          <geometry><cylinder><radius>0.35</radius><length>0.9</length></cylinder></geometry>
+          <material><ambient>0.95 0.55 0.05 1</ambient><diffuse>0.95 0.55 0.05 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>
